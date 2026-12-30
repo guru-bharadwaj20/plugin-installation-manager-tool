@@ -1313,7 +1313,10 @@ public class PluginManager implements Closeable {
                 } else if (useLatestSpecified && dependency.isLatest() || useLatestAll) {
                     try {
                         VersionNumber latestPluginVersion = getLatestPluginVersion(dependency, p.getName());
-                        p.setVersion(latestPluginVersion);
+                        // The update center can list an older version than the one that is required
+                        if (latestPluginVersion.isNewerThan(p.getVersion())) {
+                            p.setVersion(latestPluginVersion);
+                        }
                         p.setLatest(true);
                     } catch (PluginNotFoundException e) {
                         if (!p.getOptional()) {

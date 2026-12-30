@@ -2106,6 +2106,28 @@ class PluginManagerTest {
     }
 
     @Test
+    void resolveRecursiveDependenciesLatestAllKeepsNewerRequiredVersion() {
+        Config config = Config.builder()
+                .withJenkinsWar(Settings.DEFAULT_WAR)
+                .withPluginDir(new File(folder, "plugins"))
+                .withUseLatestAll(true)
+                .build();
+        PluginManager pluginManager = new PluginManager(config);
+        pluginManager.setLatestUcPlugins(new JSONObject()
+                .put("newer", new JSONObject().put("version", "1.5"))
+                .put("older", new JSONObject().put("version", "1.5")));
+
+        Plugin newer = new Plugin("newer", "2.0-beta-1", null, null).withoutDependencies();
+        Plugin older = new Plugin("older", "1.0", null, null).withoutDependencies();
+        Plugin root = new Plugin("root", "1.0", null, null).withDependencies(Arrays.asList(newer, older));
+
+        Map<String, Plugin> plugins = pluginManager.resolveRecursiveDependencies(root);
+
+        assertThat(plugins.get("newer").getVersion()).isEqualTo(new VersionNumber("2.0-beta-1"));
+        assertThat(plugins.get("older").getVersion()).isEqualTo(new VersionNumber("1.5"));
+    }
+
+    @Test
     void resolveRecursiveDependenciesPinnedExperimentalIsNotOlder() {
         Plugin child = new Plugin("child", "1.0", null, null);
         Plugin root = new Plugin("root", "1.0", null, null).withDependencies(singletonList(child));
